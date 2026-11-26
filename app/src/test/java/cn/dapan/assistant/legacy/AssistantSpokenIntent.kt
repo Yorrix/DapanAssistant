@@ -1,3 +1,4 @@
+// Historical regression baseline; not used by the production assistant.
 package cn.dapan.assistant
 
 /** A damaged action verb is not evidence of completion. Ask the missing distinction

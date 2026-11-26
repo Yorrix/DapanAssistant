@@ -227,16 +227,13 @@ class MainActivity: ComponentActivity() {
   val requestedFiles=if(attachments.isEmpty() && (usePrevious || named!=null)) prior else attachments
   val modelFiles=requestedFiles.filter{java.io.File(it.path).isFile}
   if(attachments.isNotEmpty())recentFiles=(attachments+recentFiles).distinctBy{it.id}.take(12)
-  val availableFiles=(attachments+prior+recentFiles).distinctBy{it.id}.filter{java.io.File(it.path).isFile}
-  val local=AssistantIntent.directDestination(text)
+  val knownFiles=(attachments+prior+recentFiles).distinctBy{it.id}
+  val availableFiles=knownFiles.filter{java.io.File(it.path).isFile}
+  val local=AssistantLocalCommand.directDestination(text)
   if(local!=null&&attachments.isEmpty()){chat.add("user",text);if(voiceText==null)input=TextFieldValue();dispatch(AssistantAction.Navigate(local));return}
-  val requestText=AssistantConversationContext.userRequest(text,history)
-  val timeReferences=AssistantConversationContext.timeReferences(requestText,store.calendarEntries,java.time.LocalDate.now(Billing.zone))
-  val recordContext=JSONObject(AssistantPlanner.context(store)).put("timeReferences",JSONArray(timeReferences.map{ref->
-   JSONObject().put("sourceId",ref.source.id).put("title",ref.source.title).put("start",ref.source.start.toString()).put("end",ref.source.end.toString()).put("referencedTime",ref.time.toString())
-  })).toString();val accessLabel=policy.access.label
+  val recordContext=AssistantPlanner.context(store);val accessLabel=policy.access.label
   val origin=screen;val originFingerprint=AssistantSurfaces.fingerprint(screen);val originState=AssistantSurfaces.context(screen).toString()
-  val surfaceContext=JSONObject().put("current",JSONObject(originState)).put("globalOperations",AssistantGlobalTools.descriptions(c,store,availableFiles,favorites)).put("pageOperations",AssistantCatalogue.json()).put("attachments",JSONArray(availableFiles.map{JSONObject().put("id",it.id).put("name",it.name).put("hint",it.hint)})).toString()
+  val surfaceContext=JSONObject().put("current",JSONObject(originState)).put("globalOperations",AssistantGlobalTools.descriptions(c,store,availableFiles,favorites)).put("pageOperations",AssistantCatalogue.json()).put("attachments",AssistantAttachmentContext.describe(knownFiles,attachments,modelFiles)).toString()
   busy=true;requestGeneration++;val generation=requestGeneration;modelProgress=ModelProgress(status="正在读取输入…")
   if(voiceText==null || (retryFiles!=null&&input.text==text&&files.map{it.id}==retryFiles.map{it.id})){input=TextFieldValue();files=emptyList()}
   requestJob=scope.launch {
@@ -249,13 +246,16 @@ class MainActivity: ComponentActivity() {
     val context=if(missing.isEmpty()) preparedFiles else preparedFiles.copy(text=preparedFiles.text+"\n以下附件的原件缓存已失效："+missing.joinToString{it.name}+"。可依据已有摘录，不能声称重新读取了原件。")
     stage="model"
     var lookupEvidence="";var progressRound=0
-    val result=kotlinx.coroutines.withTimeoutOrNull(90_000L){AssistantReasoning.resolve(
+    val result=kotlinx.coroutines.withTimeoutOrNull(90_000L){AssistantEngine.resolve(capabilities=JSONObject(surfaceContext),
      request={results->val round=++progressRound
       try{withContext(Dispatchers.IO){AiClient.request(secrets.get("deepseek"),secrets.model,text,history=history,attachmentText=context.text,images=context.images,recordContext=recordContext,accessLabel=accessLabel,surfaceContext=surfaceContext,toolResults=results,onProgress={progress->scope.launch{if(generation==requestGeneration&&busy&&round==progressRound)modelProgress=progress}})}}finally{progressRound++}},
-     lookup={action->withContext(Dispatchers.IO){AssistantKnowledge.read(c,store,action.module,action.query,action.id,action.offset,action.limit,history)}},
-     normalize={action->AssistantIntent.referenceReminder(AssistantIntent.normalize(AssistantRoutes.normalize(action,JSONObject(surfaceContext)),text),requestText,store.calendarEntries,java.time.LocalDate.now(Billing.zone))},
+     lookup={action->withContext(Dispatchers.IO){
+      if(AssistantSurfaces.canonical(action.module)=="附件")AssistantAttachmentLookup.read(knownFiles,action.query,action.id,action.offset,action.limit)
+      else AssistantKnowledge.read(c,store,action.module,action.query,action.id,action.offset,action.limit,history)}},
+     prepare={raw->AssistantWireFormat.normalize(raw,store.calendarEntries)},
+     normalize={action->AssistantExecutionChecks.normalize(AssistantRoutes.normalize(action,JSONObject(surfaceContext)),store.calendarEntries)},
      validate={action->
-      AssistantRequestChecks.validate(action,text,history,JSONObject(surfaceContext),accessLabel,records=store.assistantSnapshot())
+      AssistantExecutionChecks.validate(action,JSONObject(surfaceContext),accessLabel)
       if(AssistantRoutes.isRoute(action))AssistantRoutes.validate(action,withContext(Dispatchers.IO){CampusData.cached(c).places.keys})
       when(action){
       is AssistantAction.Event,is AssistantAction.Note,is AssistantAction.Change,is AssistantAction.Batch,is AssistantAction.RenameEvents,is AssistantAction.CalendarBulk,is AssistantAction.Morning,is AssistantAction.MorningRange,is AssistantAction.Focus,is AssistantAction.Route->{val plan=AssistantPlanner.build(store,action);require(plan.unmatched.isEmpty()){"原名称未匹配：${plan.unmatched.joinToString()}。整批尚未执行；请用 calendarTitles 的真实名称，无法唯一匹配则询问，不得删掉未匹配项。"}}
@@ -263,7 +263,7 @@ class MainActivity: ComponentActivity() {
       else->Unit
      }},
      onEvidence={lookupEvidence=it},
-     groundingRequest=requestText,
+     onTask={task->chat.attachTask(userLine,task)},
      progress={status->modelProgress=ModelProgress(status=status)}
     )}?:throw java.io.IOException("AI 处理超时，尚未执行操作。请求已保留，请稍后重试。")
     AssistantRequestGuard.check(result,origin,navigation.current,originFingerprint,AssistantSurfaces.fingerprint(origin))

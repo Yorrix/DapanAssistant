@@ -134,14 +134,11 @@ private fun meetingDate(ms:Long)=Instant.ofEpochMilli(ms).atZone(ZoneId.systemDe
    prepared("调整录音摘要设置",a){recordingPreferences.save(RecordingOptions(language,asr,hint));recordingOptions=recordingPreferences.load();"已保存，下次录音或生成摘要时使用"}
   },
   surfaceTool("create","新建录音记录，title名称，kind=课程/会议/其他","title,kind"){a->val title=a.text("title",120);val kind=a.onlyChoice("kind",listOf("课程","会议","其他"));prepared("新建 $title",a){val id=library.create(title,kind);openFolder(id);"已新建 $kind：$title"}},
-  surfaceTool("view","查看录音记录：folderId；clipId选单条，all=true选全部；不传两者则保持当前范围。query仅在选中范围搜索；tab=转写/摘要","folderId,clipId,all,query,tab",false){a->
-   val id=a.optString("folderId",folder?.id.orEmpty());require(folders.any{it.id==id}){"请指定录音记录"}
-   val clip=a.optString("clipId");require(clip.isBlank()||all.any{it.id==clip&&it.session==id})
-   val allMode=if(a.has("all"))a.getBoolean("all")else if(clip.isNotBlank())false else if(id==folderId)viewAll else true
-   require(!allMode||clip.isBlank()){"全部与单条录音不能同时选择"}
-   val target=clip.ifBlank{if(id==folderId)selected?.id.orEmpty()else ""};require(allMode||target.isNotBlank()){"请选择录音或全部"}
+  surfaceTool("view","查看录音记录：folderId指定文件夹，未给clipId/all时默认该文件夹全部录音；clipId选单条，all=true选全部；folderId/clipId/all均省略才保持当前范围。query仅在选中范围搜索；tab=转写/摘要","folderId,clipId,all,query,tab",false){a->
+   val selection=AssistantRecordingView.resolve(a,folderId,selected?.id,viewAll,folders.map{it.id}.toSet(),all.associate{it.id to it.session})
+   val id=selection.folderId
    val t=a.optString("tab","转写");require(t in listOf("转写","摘要"))
-   prepared("查看录音内容",a){if(folderId!=id)openFolder(id);viewAll=allMode;selectedId=target.ifBlank{null};query=a.optString("query",query);searching=query.isNotBlank();tab=if(t=="摘要")1 else 0;"已按选中范围查看录音内容"}
+   prepared("查看录音内容",a){if(folderId!=id)openFolder(id);viewAll=selection.all;selectedId=selection.clipId;query=a.optString("query",query);searching=query.isNotBlank();tab=if(t=="摘要")1 else 0;"已按选中范围查看录音内容"}
   },
   surfaceTool("record_start","开始录音并保存到folderId；如需新建同时录音则提供title和kind；可能产生ASR费用","folderId,title,kind"){a->require(!AudioState.running){"麦克风正在使用"};val destination=AssistantRecordingTarget.resolve(a,folder?.id,folders);prepared("开始录音：${destination.title}",a){val target=destination.folderId?:library.create(destination.title,destination.kind);openFolder(target);if(c.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){pendingRecording=target;permission.launch(Manifest.permission.RECORD_AUDIO);"已请求麦克风权限，授权后开始录音"}else{record(target);"已请求开始录音，状态以录音指示为准"}}},
   surfaceTool("record_stop","结束会议录音，不停止其他功能的语音输入","",true){a->require(AudioState.clipId!=null){"当前没有会议录音"};prepared("结束会议录音",a){c.startService(Intent(c,RecordingService::class.java).setAction("stop"));"已请求结束录音并保存"}},

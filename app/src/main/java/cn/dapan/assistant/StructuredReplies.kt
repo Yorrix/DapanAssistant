@@ -2,7 +2,9 @@ package cn.dapan.assistant
 
 import org.json.*
 
-class ModelReplyFormatException(val reason:String):Exception("AI 返回内容不完整，请重试；尚未执行操作。")
+class ModelReplyFormatException(val reason:String):Exception("AI 返回内容不完整，请重试；尚未执行操作。") {
+ var rawReply:String=""
+}
 
 /** Format recovery happens before dispatch. Never repair/execute a truncated action locally. */
 object StructuredReplies {
@@ -44,13 +46,34 @@ object StructuredReplies {
    }
    // Some models echo the response_format wrapper. Unwrap only this exact, complete
    // metadata form; never infer missing action fields or choose between competing actions.
-   val result=if(parsed.opt("type")=="json_object"&&parsed.keys().asSequence().toSet()==setOf("type","content"))
+   var result=if(parsed.opt("type")=="json_object"&&parsed.keys().asSequence().toSet()==setOf("type","content"))
     parsed.optJSONObject("content")?:throw ModelReplyFormatException("invalid_content_wrapper")
    else parsed
-   if(result.opt("type")=="json_object"&&result.has("action")&&!result.has("content"))result.remove("type")
+   if(result.opt("type")=="json_object"&&(result.has("action")||result.has("operation"))&&!result.has("content"))result.remove("type")
+   // Explicit task/operation envelope. This unwraps one complete operation, never
+   // combines multiple JSON objects or supplies a missing action discriminator.
+   val operationKey=when{
+    result.opt("operation") is JSONObject->"operation"
+    result.opt("action") is JSONObject->"action"
+    else->null
+   }
+   if(operationKey!=null){
+    if(result.keys().asSequence().any{it !in setOf("task",operationKey)}||result.opt("task") !is JSONObject)
+     throw ModelReplyFormatException("invalid_task_envelope")
+    val operation=JSONObject(result.getJSONObject(operationKey).toString())
+    if(operation.has("task"))throw ModelReplyFormatException("conflicting_task_state")
+    operation.put("task",result.getJSONObject("task"));result=operation
+   }
+   // A complete read-only response may use the discriminator alias "type".
+   // Never infer or repair a write operation from this alias.
+   if(!result.has("action")&&result.optString("type")=="chat"&&result.opt("reply") is String&&
+    result.keys().asSequence().all{it in setOf("type","reply","task")}){
+    result.remove("type");result.put("action","chat")
+   }
    if(result.opt("action") !is String||result.getString("action").isBlank())throw ModelReplyFormatException("missing_action")
    return result
-  }catch(e:JSONException){throw ModelReplyFormatException("invalid_json")}
+  }catch(e:ModelReplyFormatException){e.rawReply=raw.take(24000);throw e}
+   catch(e:JSONException){throw ModelReplyFormatException("invalid_json").also{it.rawReply=raw.take(24000)}}
  }
  suspend fun request(onInvalid:(Int,String)->Unit={_,_->},generate:suspend (Int)->String):JSONObject {
   for(attempt in 0..1){

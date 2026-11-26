@@ -71,6 +71,22 @@ def test_payload_caps_and_vision_rejection(shared):
     assert reserve < LIMITS['day']
 
 
+def test_task_engine_low_reasoning_is_opt_in_and_bounded(shared):
+    _, ai, _, _ = shared
+    _, old, old_reserve = ai.payload(body())
+    _, new, new_reserve = ai.payload(body(thinking={'type': 'enabled'}, reasoning_effort='low'))
+    assert old['thinking'] == {'type': 'disabled'}
+    assert new['thinking'] == {'type': 'enabled'} and new['reasoning_effort'] == 'low'
+    assert new['model'] == old['model'] == 'deepseek-flash'
+    assert new_reserve == old_reserve
+    _, standard, standard_reserve = ai.payload(body(thinking={'type': 'enabled'}, reasoning_effort='high'))
+    assert standard['reasoning_effort'] == 'high' and standard_reserve == old_reserve
+    _, unsupported, _ = ai.payload(body(thinking={'type': 'enabled'}, reasoning_effort='max'))
+    assert unsupported['thinking'] == {'type': 'disabled'}
+    _, malformed, _ = ai.payload(body(thinking={'type': 'enabled'}, reasoning_effort={'unexpected': True}))
+    assert malformed['thinking'] == {'type': 'disabled'}
+
+
 def test_stream_usage_settles_before_done_without_secrets(shared):
     client, ai, headers, user = shared
     async def upstream(payload):

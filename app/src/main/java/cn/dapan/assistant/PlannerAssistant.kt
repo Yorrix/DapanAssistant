@@ -53,21 +53,27 @@ internal fun plannerLookup(rows:List<NoteRow>,module:String,query:String,id:Stri
         .put("nextOffset",offset+page.size)
 }
 
-internal fun plannerTools(c:Context,module:String):List<SurfaceTool>{
+internal fun plannerToolDescriptions(module:String):JSONArray{
     val tree=module=="大纲"
     val fields=if(tree)"title,parentId,folded" else "title,day,last,start,finish,important,crossed"
     val hints=if(tree)"parentId 为查到的父项ID，空为顶层；folded 控制折叠" else
         "day 日期 YYYY-MM-DD；last 可选结束日期；start/finish 可选 HH:mm；important 标重点，crossed 划掉。更新不提供的字段保持不变，空字符串可清除可选日期/时间"
-    fun tool(op:String,description:String,keys:String)=surfaceTool(op,description,keys){args->
-        val storage=PlannerStorage(c,module)
-        preparePlanner(module,op,args,storage::read,storage::save)
-    }
-    return listOf(tool("add","新建：title必填；"+(if(tree) "" else "day必填；")+hints,fields),
+    fun tool(op:String,description:String,keys:String)=JSONObject().put("op",op).put("description",description).put("fields",JSONArray(keys.split(','))).put("writes",true)
+    return JSONArray(listOf(tool("add","新建：title必填；"+(if(tree) "" else "day必填；")+hints,fields),
         tool("edit","修改真实id的条目；"+hints,"id,$fields"),
         tool("delete",if(tree)"删除真实id及其子树" else "删除真实id的事项；划掉请用edit","id")) + if(tree) emptyList() else listOf(
-        surfaceTool("import_rows","一次导入整个TTB表格。rows为1到100个对象，字段同add；单端时间不补结束，跨日用last。重复行会跳过。","rows"){args->
-            val storage=PlannerStorage(c,module);prepareTtbImport(args,storage::read,storage::save)
-        })
+        tool("import_rows","一次导入整个TTB表格。rows为1到100个对象，字段同add；单端时间不补结束，跨日用last。重复行会跳过。","rows")))
+}
+
+internal fun plannerTools(c:Context,module:String):List<SurfaceTool>{
+    return plannerToolDescriptions(module).objects().map{descriptor->
+      val op=descriptor.getString("op")
+      surfaceTool(op,descriptor.getString("description"),descriptor.getJSONArray("fields").objectsAsText().joinToString(",")){args->
+        val storage=PlannerStorage(c,module)
+        if(op=="import_rows")prepareTtbImport(args,storage::read,storage::save)
+        else preparePlanner(module,op,args,storage::read,storage::save)
+      }
+    }
 }
 
 internal fun preparePlanner(module:String,op:String,a:JSONObject,read:()->List<NoteRow>,save:(List<NoteRow>)->Unit):PreparedTool{

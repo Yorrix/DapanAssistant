@@ -35,7 +35,7 @@ class AssistantEvidenceTest {
  @Test fun currentToolResultsFollowTheirOriginalQuestion(){
   val messages=AiClient.requestBody("deepseek-flash","报告怎么命名",toolResults="[{\"result\":\"actual-result\"}]").getJSONArray("messages").objects()
   assertTrue(messages.last().getString("content").contains("actual-result"))
-  assertEquals("报告怎么命名",messages[messages.lastIndex-1].getString("content"))
+  assertEquals("本轮用户请求：\n报告怎么命名",messages[messages.lastIndex-1].getString("content"))
  }
  @Test fun invalidAttachmentIdIsExplicitErrorAndCanRecoverInSameTurn()=runBlocking{
   var calls=0;var retained=""
@@ -64,7 +64,7 @@ class AssistantEvidenceTest {
  @Test fun productionPromptKeepsEvidenceAndDistinguishesTemporaryIds(){
   val body=AiClient.requestBody("deepseek-flash","截止是几点",history=listOf(ChatLine("assistant","命名规则如下",evidence="""{"id":"real-file"}""")))
   val messages=body.getJSONArray("messages").objects()
-  assertTrue(messages.first().getString("content").contains("附件id只用于save_attachments"))
+  assertTrue(messages.first().getString("content").contains("附件id可用于lookup附件"))
   assertTrue(messages.any{it.optString("role")=="assistant"&&it.getString("content").contains("real-file")})
  }
 }

@@ -1,3 +1,4 @@
+// Historical regression baseline; not used by the production assistant.
 package cn.dapan.assistant
 
 import java.time.LocalDate

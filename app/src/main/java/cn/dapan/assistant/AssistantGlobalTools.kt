@@ -11,7 +11,7 @@ object AssistantGlobalTools{
   "TTB" to plannerTools(c,"TTB"),
   "大纲" to plannerTools(c,"大纲"),
   "资料库" to listOf(
-   surfaceTool("save_attachments","将AI栏明确指定的附件永久存入资料库；ids为附件ID数组，保存后返回不同的资料库ID","ids"){a->
+   surfaceTool("save_attachments","仅在用户要求保存时，将AI栏指定附件永久存入资料库；查找、阅读、筛选已有文件使用lookup/search，不能用保存代替查询；ids为附件ID数组，保存后返回不同的资料库ID","ids"){a->
     val ids=a.getJSONArray("ids").objectsAsText();require(ids.isNotEmpty()&&ids.size==ids.distinct().size){"附件列表为空或重复"}
     val files=ids.map{id->attachments.singleOrNull{it.id==id}?:error("附件已失效，请重新选择")}
     var report:LibraryAttachmentSaveReport?=null

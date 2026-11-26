@@ -311,6 +311,11 @@ class SharedTextAi:
         maximum = min(maximum, 32768)
         body = dict(model='deepseek-flash', messages=clean, stream=True,
                     stream_options={'include_usage': True}, max_tokens=maximum, thinking={'type': 'disabled'})
+        # New task-engine clients opt into reasoning within the same token budget. Old clients
+        # retain their non-thinking behavior; neither model nor spend caps change.
+        effort = raw.get('reasoning_effort')
+        if raw.get('thinking') == {'type': 'enabled'} and isinstance(effort, str) and effort in {'low', 'high'}:
+            body.update(thinking={'type': 'enabled'}, reasoning_effort=effort)
         if raw.get('response_format') == {'type': 'json_object'}:
             body['response_format'] = {'type': 'json_object'}
         return identifier, body, prompt_bound * 2 + maximum * 8

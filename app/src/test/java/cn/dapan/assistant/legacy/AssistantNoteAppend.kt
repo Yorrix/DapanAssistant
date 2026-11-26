@@ -1,3 +1,4 @@
+// Historical regression baseline; not used by the production assistant.
 package cn.dapan.assistant
 
 /** Protect explicit literal additions without rewriting the user's meaning locally. */

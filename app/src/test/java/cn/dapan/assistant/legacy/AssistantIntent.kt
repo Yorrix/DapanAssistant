@@ -1,3 +1,4 @@
+// Historical comparison fixture, not shipped.
 package cn.dapan.assistant
 
 import java.util.Locale

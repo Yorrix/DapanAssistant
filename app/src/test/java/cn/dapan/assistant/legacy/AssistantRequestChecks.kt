@@ -1,3 +1,4 @@
+// Historical regression baseline; not used by the production assistant.
 package cn.dapan.assistant
 
 import org.json.JSONObject
@@ -9,7 +10,7 @@ internal object AssistantRequestChecks {
  private val money=Regex("[0-9零〇一二两三四五六七八九十百千万]+(?:[.点][0-9零一二三四五六七八九]+)?\\s*(?:元|块|圆)|[¥￥]\\s*\\d|\\d+(?:\\.\\d+)?")
  fun validate(action:AssistantAction,text:String,history:List<ChatLine>,context:JSONObject,access:String,today:LocalDate=LocalDate.now(Billing.zone),records:AssistantSnapshot?=null){
   val actions=if(action is AssistantAction.Batch)action.actions else listOf(action)
-  val request=AssistantConversationContext.userRequest(text,history)
+  val request=AssistantCompactClock.normalize(AssistantConversationContext.userRequest(text,history))
   AssistantNoteAppend.validate(action,request,records)
   MorningRequestChecks.validate(actions,request,today)
   val replacesBill=actions.any{it is AssistantAction.Change&&it.module=="账单"&&it.operation=="delete"}&&actions.any{it is AssistantAction.Note&&it.value.module=="账单"}

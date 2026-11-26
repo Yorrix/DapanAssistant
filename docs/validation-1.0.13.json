@@ -1,0 +1,19 @@
+{
+  "version": "1.0.13",
+  "versionCode": 113,
+  "unitTests": {
+    "tests": 1327,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "finalModelReplay": {
+    "turns": 99,
+    "passed": 99,
+    "calls": 126
+  },
+  "releaseBuild": "passed",
+  "signatureVerification": "passed",
+  "publicDownloads": "verified",
+  "rawPrivateCasesPublished": false
+}
