@@ -11,6 +11,6 @@ Android Studio 从仓库根目录打开项目。根目录的 Gradle 配置、Wra
 - `docs/releases/`：版本说明；`docs/validation/`：当前公开验证摘要。
 - `docs/history/`：旧版本证据、差异和参赛材料，按原版本留存。
 
-`assistant-capabilities.json` 是能力目录，`PRODUCT_SCOPE.json` 是产品范围记录。两者保留根路径，避免破坏已有脚本引用。
+静态 AI 能力目录位于 `docs/generated/assistant-capabilities.json`，由脚本生成并检查。旧 `PRODUCT_SCOPE.json` 仅描述 0.33.0，已移入 `docs/history/references/`，不再作为当前功能规格。
 
 本地 `validation/`、`artifacts/`、`release/`、`releases/`、日志和凭据不提交；需要公开的验证摘要应先去除私人信息，再放入 `docs/validation/`。第三方源码标记为 vendored，仅影响 GitHub 展示，不改变构建。

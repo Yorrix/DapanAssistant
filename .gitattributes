@@ -15,5 +15,5 @@ gradlew text eol=lf
 # Third-party sources and generated payloads do not represent app language statistics.
 vendor/** linguist-vendored
 components/payloads/** linguist-generated
-assistant-capabilities.json linguist-generated
+docs/generated/** linguist-generated
 docs/history/** linguist-generated

@@ -15,4 +15,5 @@ for s,e in verified:
  print(e,flush=True)
  if s and e.get('ok') and s['id'] not in ids:existing.append(s)
 (c.ROOT/'sources.json').write_text(json.dumps(existing,ensure_ascii=False,indent=2),encoding='utf-8')
-(c.ROOT/'source-verification-027.json').write_text(json.dumps([e for s,e in verified],ensure_ascii=False,indent=2),encoding='utf-8')
+(c.ROOT.parent/'validation/notices').mkdir(parents=True,exist_ok=True)
+(c.ROOT.parent/'validation/notices/source-verification.json').write_text(json.dumps([e for s,e in verified],ensure_ascii=False,indent=2),encoding='utf-8')

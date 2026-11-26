@@ -28,7 +28,7 @@ python scripts/component-catalogue.py
 
 Release 构建默认输出未签名 APK，需用自己的签名密钥签名。参赛包里的成品 APK 沿用现有开发签名，签名私钥不随源码分发；自己构建的新签名不能覆盖此前不同签名的安装。
 
-`vendor/sdk-0.7.0/maven` 是本地扫描 SDK 依赖。扫描 UI 和处理引擎由 `settings.gradle.kts` 指向的两个本地源码模块编译。不要删除 vendor、两个数据 payload 或模型原始文件。
+`vendor/sdk-0.7.0/maven` 是本地扫描 SDK 依赖。扫描 UI 和处理引擎由 `settings.gradle.kts` 指向的两个本地源码模块编译。保留 vendor、词典 payload 和模型原始文件。扫描模型的发布副本不再重复提交；运行 `scripts/component-catalogue.py` 会验证并生成它。
 
 ## 后端本地运行
 

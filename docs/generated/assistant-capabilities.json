@@ -73,7 +73,7 @@
   "日历": [
     {
       "op": "view",
-      "description": "周历查看：date=YYYY-MM-DD，list=DDL/TDL/空；overlap=并排/叠放/智能折叠",
+      "description": "日历查看：date=YYYY-MM-DD，选中日期居中显示；list=DDL/TDL/空；overlap=并排/叠放/智能折叠",
       "fields": [
         "date",
         "list",
@@ -151,7 +151,7 @@
     },
     {
       "op": "show",
-      "description": "全屏显示当前弹幕",
+      "description": "全屏显示当前弹幕，要求已保存的text非空；内容未知时先lookup，空内容需先设置text",
       "fields": [],
       "writes": false
     }
@@ -436,7 +436,7 @@
     },
     {
       "op": "view",
-      "description": "查看录音记录：folderId；clipId选单条，all=true选全部；不传两者则保持当前范围。query仅在选中范围搜索；tab=转写/摘要",
+      "description": "查看录音记录：folderId指定文件夹，未给clipId/all时默认该文件夹全部录音；clipId选单条，all=true选全部；folderId/clipId/all均省略才保持当前范围。query仅在选中范围搜索；tab=转写/摘要",
       "fields": [
         "folderId",
         "clipId",

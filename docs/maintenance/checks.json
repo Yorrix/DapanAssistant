@@ -1,0 +1,20 @@
+{
+  "android": {
+    "tests": 1327,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "backend": {
+    "passed": 105
+  },
+  "pythonSyntaxFiles": 54,
+  "modelAndDictionaryHashes": "verified",
+  "assistantCatalogue": "75 static operations in 19 modules; verified",
+  "mainReleaseBuild": "passed",
+  "optionalBrowser": {
+    "sourceChanges": 0,
+    "rebuild": "not completed",
+    "reason": "offline GeckoView dependency cache missing; online download did not complete and was stopped"
+  }
+}

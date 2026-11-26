@@ -7,3 +7,5 @@
 提交包只提供一个主应用 APK。兼容浏览器成品按应用内固定地址下载；若自行更换签名或服务器，需要重新签署两个应用，并更新 TimetableComponentCatalog.kt 的下载地址、大小、SHA-256 与证书摘要。不能用自行签名的主应用搭配开发者签名的组件。
 
 第三方许可证随源码及应用保留。新组件未完成华为实机验收，不能据此声称所有机型均兼容。
+
+扫描模型发布副本由 `python scripts/component-catalogue.py` 从 vendor 中保留的原始模型生成并校验，不再重复提交到仓库。发布前先运行此命令，再按 catalogue.json 校验两个 payload。

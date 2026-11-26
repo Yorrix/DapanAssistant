@@ -39,6 +39,8 @@
 
 本地测试 1327 项，1326 通过、1 项按设计跳过；最终模型回归 99/99 轮通过。结果不代表所有设备和任意输入均无故障，完整范围见 [1.0.13 发布说明](docs/releases/1.0.13.md)。
 
+仓库已完成一次逐文件整理，详见 [清理记录](docs/maintenance/repository-audit.md)。
+
 ## 许可
 
 [PolyForm Noncommercial 1.0.0](LICENSE)：允许许可范围内的非商业使用和修改，著作权保留。详见 [作者声明](NOTICE) 和 [第三方声明](THIRD_PARTY_NOTICES.txt)。

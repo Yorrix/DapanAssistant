@@ -36,3 +36,6 @@ tools/admin/admin-auth.json
 /build-local-eval/
 /.local-data/
 *.log
+
+# Recreated from the retained scanner model by component-catalogue.py
+/components/payloads/*.ort

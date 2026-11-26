@@ -11,3 +11,8 @@
 ## 历史材料
 
 [历史资料](history/README.md)集中保存旧版本报告、代码差异和参赛打包校验。内容反映当时状态，不是当前配置指南。
+
+## 仓库维护
+
+- [逐文件清理记录](maintenance/repository-audit.md)
+- [静态能力目录](generated/README.md)
