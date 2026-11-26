@@ -27,3 +27,12 @@ tools/admin/admin-auth.json
 *.db
 *.sqlite
 *.sqlite3
+
+# Local builds, private evaluation data and working artifacts
+/artifacts/
+/validation/
+/release/
+/releases/
+/build-local-eval/
+/.local-data/
+*.log

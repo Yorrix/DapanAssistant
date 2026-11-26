@@ -11,3 +11,9 @@ gradlew text eol=lf
 *.docx binary
 *.png binary
 *.jpg binary
+
+# Third-party sources and generated payloads do not represent app language statistics.
+vendor/** linguist-vendored
+components/payloads/** linguist-generated
+assistant-capabilities.json linguist-generated
+docs/history/** linguist-generated
